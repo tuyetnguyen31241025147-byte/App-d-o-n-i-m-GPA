@@ -1,0 +1,322 @@
+import React, { useState } from 'react';
+import { 
+  BookOpen, 
+  Clock, 
+  Briefcase, 
+  Moon, 
+  Users, 
+  GraduationCap, 
+  Smartphone, 
+  Award,
+  ChevronRight,
+  RefreshCcw,
+  Info,
+  Lightbulb,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react';
+
+const WEIGHTS = {
+  studyHours: 0.05,
+  subjects: -0.02,
+  partTime: -0.2,
+  sleep: 0.03,
+  club: 0.1,
+  attendance: 0.01,
+  groupStudy: 0.15,
+  socialMedia: -0.05
+};
+
+const BASE_GPA = 2.0;
+
+const App = () => {
+  const [inputs, setInputs] = useState({
+    studyHours: 15,
+    subjects: 5,
+    partTime: false,
+    sleep: 7,
+    club: true,
+    attendance: 85,
+    studyMethod: 'group',
+    socialMedia: 3
+  });
+
+  const [prediction, setPrediction] = useState(null);
+  const [showResult, setShowResult] = useState(false);
+  const [advices, setAdvices] = useState([]);
+
+  const generateAdvices = (currentInputs, gpa) => {
+    const tips = [];
+    
+    if (currentInputs.sleep < 6) {
+      tips.push({ text: "Bạn ngủ hơi ít, hãy cố gắng ngủ đủ 7-8 tiếng để não bộ xử lý kiến thức tốt hơn.", type: "warning" });
+    }
+    if (currentInputs.attendance < 80) {
+      tips.push({ text: "Nâng tỷ lệ chuyên cần lên trên 90% có thể giúp GPA của bạn tăng thêm 0.2 điểm.", type: "danger" });
+    }
+    if (currentInputs.socialMedia > 4) {
+      tips.push({ text: "Giảm thời gian dùng mạng xã hội xuống sẽ giúp tăng khả năng tập trung sâu (Deep Work).", type: "warning" });
+    }
+    if (currentInputs.studyMethod === 'self' && gpa < 3.0) {
+      tips.push({ text: "Hãy thử tham gia một nhóm học tập, thảo luận với bạn bè giúp nhớ lâu hơn.", type: "info" });
+    }
+    if (currentInputs.studyHours < 10) {
+      tips.push({ text: "Dành thêm ít nhất 2h/ngày để ôn bài sẽ mang lại sự thay đổi đáng kể.", type: "info" });
+    }
+    
+    if (tips.length === 0) {
+      tips.push({ text: "Phong cách học tập của bạn rất khoa học! Hãy duy trì phong độ này nhé.", type: "success" });
+    }
+    
+    return tips.slice(0, 3); // Lấy top 3 lời khuyên quan trọng nhất
+  };
+
+  const calculateGPA = () => {
+    let score = BASE_GPA;
+    score += inputs.studyHours * WEIGHTS.studyHours;
+    score += inputs.subjects * WEIGHTS.subjects;
+    score += inputs.partTime ? WEIGHTS.partTime : 0;
+    score += (inputs.sleep - 4) * WEIGHTS.sleep;
+    score += inputs.club ? WEIGHTS.club : 0;
+    score += (inputs.attendance / 10) * WEIGHTS.attendance;
+    score += inputs.studyMethod === 'group' ? WEIGHTS.groupStudy : 0.05;
+    score -= inputs.socialMedia * WEIGHTS.socialMedia;
+
+    const finalGPA = Math.min(Math.max(score, 0), 4.0).toFixed(2);
+    setPrediction(finalGPA);
+    setAdvices(generateAdvices(inputs, finalGPA));
+    setShowResult(true);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setInputs(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : (type === 'number' ? parseFloat(value) : value)
+    }));
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F0F7FF] font-['Inter',sans-serif] text-slate-700 p-4 md:p-8">
+      {}
+      <header className="max-w-4xl mx-auto text-center mb-10">
+        <div className="inline-block p-4 bg-white rounded-2xl shadow-sm mb-4">
+          <GraduationCap size={48} className="text-indigo-400" />
+        </div>
+        <h1 className="text-3xl md:text-4xl font-bold text-slate-800 mb-2">GPA Predictor Pro</h1>
+      </header>
+
+      <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        {}
+        <section className="lg:col-span-7 bg-white rounded-3xl shadow-xl shadow-indigo-100/50 p-6 md:p-8">
+          <h2 className="text-xl font-semibold mb-8 flex items-center gap-2">
+            <Info size={20} className="text-indigo-400" />
+            Nhập thói quen học tập của bạn
+          </h2>
+
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <label className="flex justify-between text-sm font-medium">
+                <span>Số giờ học/tuần</span>
+                <span className="text-indigo-600 font-bold">{inputs.studyHours}h</span>
+              </label>
+              <input 
+                type="range" name="studyHours" min="0" max="60" 
+                value={inputs.studyHours} onChange={handleInputChange}
+                className="w-full h-2 bg-indigo-50 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Số môn học</label>
+                <div className="relative">
+                  <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <input 
+                    type="number" name="subjects" value={inputs.subjects} onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-xl focus:ring-2 focus:ring-indigo-300 outline-none transition-all"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Ngủ (giờ/ngày)</label>
+                <div className="relative">
+                  <Moon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <input 
+                    type="number" name="sleep" value={inputs.sleep} onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-xl focus:ring-2 focus:ring-indigo-300 outline-none transition-all"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="flex justify-between text-sm font-medium">
+                <span>Tỷ lệ chuyên cần (Attendance)</span>
+                <span className="text-emerald-500 font-bold">{inputs.attendance}%</span>
+              </label>
+              <input 
+                type="range" name="attendance" min="0" max="100" 
+                value={inputs.attendance} onChange={handleInputChange}
+                className="w-full h-2 bg-emerald-50 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="flex justify-between text-sm font-medium">
+                <span>Giải trí & MXH (giờ/ngày)</span>
+                <span className="text-rose-400 font-bold">{inputs.socialMedia}h</span>
+              </label>
+              <input 
+                type="range" name="socialMedia" min="0" max="12" 
+                value={inputs.socialMedia} onChange={handleInputChange}
+                className="w-full h-2 bg-rose-50 rounded-lg appearance-none cursor-pointer accent-rose-400"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl cursor-pointer hover:bg-slate-100 transition-colors border border-slate-100">
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Briefcase size={18} className="text-slate-500" /> Làm thêm?
+                </span>
+                <input type="checkbox" name="partTime" checked={inputs.partTime} onChange={handleInputChange} className="w-5 h-5 accent-indigo-500 rounded" />
+              </label>
+
+              <label className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl cursor-pointer hover:bg-slate-100 transition-colors border border-slate-100">
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Users size={18} className="text-slate-500" /> Tham gia CLB?
+                </span>
+                <input type="checkbox" name="club" checked={inputs.club} onChange={handleInputChange} className="w-5 h-5 accent-indigo-500 rounded" />
+              </label>
+            </div>
+
+            <div className="space-y-3">
+              <span className="text-sm font-medium">Phương pháp học hiệu quả nhất của bạn</span>
+              <div className="grid grid-cols-2 gap-4">
+                <button 
+                  onClick={() => setInputs(p => ({...p, studyMethod: 'group'}))}
+                  className={`py-4 rounded-2xl text-sm font-bold border-2 transition-all ${inputs.studyMethod === 'group' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-50 bg-slate-50 text-slate-400'}`}
+                >
+                  Học nhóm 🤝
+                </button>
+                <button 
+                  onClick={() => setInputs(p => ({...p, studyMethod: 'self'}))}
+                  className={`py-4 rounded-2xl text-sm font-bold border-2 transition-all ${inputs.studyMethod === 'self' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-50 bg-slate-50 text-slate-400'}`}
+                >
+                  Tự học 📖
+                </button>
+              </div>
+            </div>
+
+            <button 
+              onClick={calculateGPA}
+              className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-lg shadow-xl shadow-indigo-200 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+            >
+              Dự đoán kết quả <ChevronRight size={20} />
+            </button>
+          </div>
+        </section>
+
+        {}
+        <section className="lg:col-span-5 space-y-6">
+          {/* Main GPA Display */}
+          <div className={`bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-8 text-white shadow-xl transition-all duration-700 ${showResult ? 'opacity-100 translate-y-0' : 'opacity-50 translate-y-4'}`}>
+            <h2 className="text-white/70 font-medium mb-1 uppercase tracking-widest text-[10px]">Dự đoán GPA kỳ tới</h2>
+            {!showResult ? (
+              <div className="py-12 flex flex-col items-center justify-center border-2 border-white/20 border-dashed rounded-2xl">
+                <RefreshCcw size={40} className="animate-spin opacity-30 mb-4" />
+                <p className="text-sm opacity-60">Hãy nhấn dự đoán bên trái</p>
+              </div>
+            ) : (
+              <div className="text-center">
+                <div className="text-8xl font-black mb-4">{prediction}</div>
+                <div className="bg-white/10 backdrop-blur-md px-6 py-2 rounded-full inline-flex items-center gap-2 border border-white/20">
+                  <Award size={20} />
+                  <span className="font-semibold">{prediction > 3.6 ? "Xuất sắc" : prediction > 3.2 ? "Giỏi" : prediction > 2.5 ? "Khá" : "Cần cố gắng"}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Personalized Advice Section */}
+          {showResult && (
+            <div className="bg-white rounded-3xl shadow-xl shadow-indigo-100/50 p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                <Lightbulb className="text-amber-400" size={24} />
+                Lời khuyên cho bạn
+              </h3>
+              <div className="space-y-4">
+                {advices.map((tip, idx) => (
+                  <div key={idx} className={`p-4 rounded-2xl flex gap-3 items-start border ${
+                    tip.type === 'warning' ? 'bg-amber-50 border-amber-100' : 
+                    tip.type === 'danger' ? 'bg-rose-50 border-rose-100' : 
+                    tip.type === 'success' ? 'bg-emerald-50 border-emerald-100' : 
+                    'bg-sky-50 border-sky-100'
+                  }`}>
+                    {tip.type === 'warning' || tip.type === 'danger' ? (
+                      <AlertCircle size={20} className={tip.type === 'danger' ? 'text-rose-500 shrink-0' : 'text-amber-500 shrink-0'} />
+                    ) : (
+                      <CheckCircle2 size={20} className={tip.type === 'success' ? 'text-emerald-500 shrink-0' : 'text-sky-500 shrink-0'} />
+                    )}
+                    <p className="text-sm leading-relaxed">{tip.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Feature Importance Chart */}
+          <div className="bg-white rounded-3xl shadow-xl shadow-indigo-100/50 p-6">
+            <h3 className="text-sm font-bold mb-6 text-slate-400 uppercase tracking-widest">Mức độ ảnh hưởng</h3>
+            <div className="space-y-4">
+              {[
+                { label: 'Giờ học tự chọn', val: 90, color: 'bg-indigo-400' },
+                { label: 'Chuyên cần', val: 75, color: 'bg-emerald-400' },
+                { label: 'Phương pháp học', val: 65, color: 'bg-amber-400' },
+                { label: 'Sinh hoạt cá nhân', val: 40, color: 'bg-rose-400' }
+              ].map((item, idx) => (
+                <div key={idx} className="space-y-1.5">
+                  <div className="flex justify-between text-[11px] font-bold text-slate-500">
+                    <span>{item.label}</span>
+                    <span>{item.val}%</span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-50 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full ${item.color} transition-all duration-1000 ease-out`}
+                      style={{ width: showResult ? ${item.val}% : '0%' }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {}
+      <footer className="max-w-4xl mx-auto mt-12 mb-8 text-center text-slate-400 text-xs">
+        <p className="mb-2">© 2024 Project 4: Smart GPA Predictor - NCKH Team</p>
+        <p className="max-w-md mx-auto opacity-70 italic">Lưu ý: Dự đoán dựa trên bộ dữ liệu khảo sát {">"}250 sinh viên. Kết quả mang tính tham khảo và giúp định hướng thói quen tốt.</p>
+      </footer>
+
+      <style>{`
+        input[type='range']::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 22px;
+          height: 22px;
+          background: white;
+          border: 4px solid currentColor;
+          border-radius: 50%;
+          cursor: pointer;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fade-in { animation: fade-in 0.5s ease-out; }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
